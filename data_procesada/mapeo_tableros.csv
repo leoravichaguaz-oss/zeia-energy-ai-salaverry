@@ -1,0 +1,19 @@
+codigo_csv,tablero_unifilar,nombre_gerencial
+Chiller 1,TG-TR2 (TF-AA),Aire Acondicionado Central - Equipo Principal 1
+Chiller 2,TG-TR2 (TF-AA),Aire Acondicionado Central - Equipo Principal 2
+TF-BAHS,TG-TR2 (TF-AA),Bombas Secundarias de Agua Helada (Climatización)
+TF-BAHP,TG-TR2 (TF-AA),Bombas Primarias de Agua Helada (Climatización)
+TF-UMAS 1,TG-TR2 (TF-AA),Manejadoras de Aire Zona Ventas 1
+TF-UMAS 2,TG-TR2 (TF-AA),Manejadoras de Aire Zona Ventas 2
+SUBTD TG-TR2 (TF-AA1),TG-TR2 (TF-AA),Equipos Auxiliares de Aire Acondicionado
+TF-VM,TG-TR2 (TF-AA),Ventilación y Extracción Mecánica
+Tablero TD-A1 (Alumbrado Primer Piso),TG-TR1,Iluminación Sala de Ventas - Piso 1
+Tablero TD-A2 (Alumbrado Segundo Piso),TG-TR1,Iluminación Sala de Ventas - Piso 2
+Tablero TD-A3 (Alumbrado  Tercer Piso),TG-TR1,Iluminación Sala de Ventas - Piso 3
+Tablero TD-A4 (Alumbrado Cuarto Piso),TG-TR1,Iluminación Sala de Ventas - Piso 4
+Tablero TD-FE,TGE-TR1,"Cajas Registradoras, Computadoras y Fuerza Crítica"
+TG-TR2 (TF-AA),TG-TR2,Totalizador General Aire Acondicionado
+Llave general TG-TR1,TG-TR1,Totalizador General Tienda Normal
+Llave General TGE-TR1,TGE-TR1,Totalizador General Energía Respaldo/Emergencia
+Red normal,TTA-TR1,Acometida Red Normal Tienda
+Red de emergencia,TTA-TR1,Acometida Red Emergencia Tienda

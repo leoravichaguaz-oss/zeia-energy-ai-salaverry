@@ -1,0 +1,7 @@
+Data Zeia Prueba*.csv
+*.dwg
+*.xlsx
+*.dxex
+.env
+.streamlit/secrets.toml
+__pycache__/
