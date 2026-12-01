@@ -1,6 +1,6 @@
 # Zeia Energy AI — Agente de Eficiencia Energética (HACK[CIS] UNI 2026)
 
-> **Aplicación Web en Vivo:** [ENLACE_PENDIENTE_STREAMLIT_CLOUD](https://share.streamlit.io)
+> **Aplicación Web en Vivo:** [Abrir Plataforma Zeia Energy AI]https://zeia-energy-ai-salaverry-3tuvtbkezjabegt6sks7gk.streamlit.app/
 
 Plataforma B2B SaaS de auditoría energética, gestión tarifaria y consultoría conversacional desarrollada para el reto de **Zeia** en **HACK[CIS] UNI 2026**, validada sobre el caso real de **Tiendas Peruanas S.A. — Oechsle Salaverry** (Suministro N.° 2624580, Punto de entrega: Chavarría 220 kV).
 
