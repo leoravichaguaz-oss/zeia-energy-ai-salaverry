@@ -9,8 +9,8 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
-MODELO_EXTRACCION_PRINCIPAL = "gemini-3.1-flash-lite"
-MODELO_EXTRACCION_RESPALDO = "gemini-3.8-flash"
+MODELO_EXTRACCION_PRINCIPAL = "gemini-3.8-flash"
+MODELO_EXTRACCION_RESPALDO = "gemini-3.5-flash-lite"
 
 # Reglas de integridad del caso historico Salaverry (nunca mezclar totalizadores con sub-medidores)
 TOTALIZADORES_SALAVERRY = [
@@ -318,6 +318,7 @@ def procesar_telemetria_csv(
 
     # Caso B: Telemetria cruda (procesamiento por chunks de 100,000 filas)
     col_fecha = _encontrar_columna(cols, ["Fecha", "Timestamp", "Datetime", "Date", "Tiempo", "fecha_hora"])
+    col_hora = _encontrar_columna(cols, ["Hora", "Time", "Hour"])
     col_punto = _encontrar_columna(cols, ["Punto de Medicion", "Punto", "Medidor", "Equipo", "Circuito", "Device", "Sensor"])
     col_tablero = _encontrar_columna(cols, ["Tablero", "Panel", "Grupo", "Sistema"])
     col_kw = _encontrar_columna(cols, ["Potencia activa total", "Potencia activa", "kW", "P_kW", "Active Power", "Potencia"])
@@ -343,7 +344,12 @@ def procesar_telemetria_csv(
             puntos_en_mw.add("Medidor Principal")
 
     # Estimar paso temporal en horas a partir de la muestra (por defecto 1 minuto = 1/60 h o 15 min = 0.25 h)
-    ts_muestra = pd.to_datetime(muestra[col_fecha], errors="coerce").dropna().sort_values().unique()
+    serie_ts_muestra = (
+        muestra[col_fecha].astype(str) + " " + muestra[col_hora].astype(str)
+        if col_hora and col_hora != col_fecha
+        else muestra[col_fecha]
+    )
+    ts_muestra = pd.to_datetime(serie_ts_muestra, errors="coerce").dropna().sort_values().unique()
     if len(ts_muestra) >= 2:
         diffs_min = pd.Series(ts_muestra).diff().dt.total_seconds().dropna() / 60.0
         diffs_pos = diffs_min[diffs_min > 0]
@@ -363,7 +369,12 @@ def procesar_telemetria_csv(
     picos_chunks = []
 
     for chunk in pd.read_csv(reader_src, chunksize=100_000):
-        chunk["_ts"] = pd.to_datetime(chunk[col_fecha], errors="coerce")
+        serie_ts_chunk = (
+            chunk[col_fecha].astype(str) + " " + chunk[col_hora].astype(str)
+            if col_hora and col_hora != col_fecha
+            else chunk[col_fecha]
+        )
+        chunk["_ts"] = pd.to_datetime(serie_ts_chunk, errors="coerce")
         chunk = chunk.dropna(subset=["_ts"])
         if chunk.empty:
             continue
