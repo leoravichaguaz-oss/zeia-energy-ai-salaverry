@@ -637,8 +637,10 @@ def ensamblar_dataset_dinamico(
             kwh_hp = float(sub[sub["Hora_num"].between(18, 22)]["kWh_total"].clip(lower=0).sum())
             kwh_tot = float(sub["kWh_total"].clip(lower=0).sum())
             kwh_hfp = max(0.0, kwh_tot - kwh_hp)
-            pico_hp = float(sub[sub["Hora_num"].between(18, 22)]["kW_maximo"].max()) if not sub.empty else 0.0
-            pico_hfp = float(sub[~sub["Hora_num"].between(18, 22)]["kW_maximo"].max()) if not sub.empty else 0.0
+            sub_hp = sub[sub["Hora_num"].between(18, 22)]
+            sub_hfp = sub[~sub["Hora_num"].between(18, 22)]
+            pico_hp = float(sub_hp["kW_maximo"].max()) if not sub_hp.empty else 0.0
+            pico_hfp = float(sub_hfp["kW_maximo"].max()) if not sub_hfp.empty else 0.0
             filas_rec.append(
                 {
                     "Mes": m,
