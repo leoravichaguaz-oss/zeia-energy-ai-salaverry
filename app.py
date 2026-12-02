@@ -34,9 +34,9 @@ st.set_page_config(
 
 ZEIA_DARK_PALETTE = ["#38BDF8", "#10B981", "#818CF8", "#F59E0B", "#22D3EE", "#A78BFA"]
 
-# Barra de herramientas Plotly minimalista (oculta botones técnicos en inglés y evita descuadres accidentales)
+# Barra de herramientas Plotly restaurada (descarga PNG, zoom, pan, autoscale, casita y pantalla completa)
 PLOTLY_CONFIG = {
-    "displayModeBar": False,
+    "displayModeBar": True,
     "displaylogo": False,
     "responsive": True,
 }
@@ -56,16 +56,23 @@ MESES_ES = {
     "12": "Dic",
 }
 
-NOMBRES_CORTOS_EFICIENCIA = {
+NOMBRES_CORTOS_EQUIPOS = {
     "Totalizador General Tienda Normal": "TG-TR1 · Tienda Normal",
     "Totalizador General Energía Respaldo/Emergencia": "TGE-TR1 · Respaldo/Emerg.",
-    "Totalizador General Aire Acondicionado": "TG-TR2 · Climatización (Total)",
-    "Aire Acondicionado Central - Equipo Principal 2": "Chiller 2 (Climatización)",
-    "Aire Acondicionado Central - Equipo Principal 1": "Chiller 1 (Climatización)",
-    "Manejadoras de Aire Zona Ventas 2": "UMAs 2 · Zona Ventas",
+    "Totalizador General Aire Acondicionado": "TG-TR2 · Climatización",
+    "Aire Acondicionado Central - Equipo Principal 1": "Chiller 1 (Principal)",
+    "Aire Acondicionado Central - Equipo Principal 2": "Chiller 2 (Principal)",
+    "Bombas Secundarias de Agua Helada (Climatización)": "Bombas Secundarias (BAHS)",
+    "Bombas Primarias de Agua Helada (Climatización)": "Bombas Primarias (BAHP)",
     "Manejadoras de Aire Zona Ventas 1": "UMAs 1 · Zona Ventas",
+    "Manejadoras de Aire Zona Ventas 2": "UMAs 2 · Zona Ventas",
+    "Equipos Auxiliares de Aire Acondicionado": "Auxiliares AA (SUBTD)",
+    "Ventilación y Extracción Mecánica": "Ventilación Mecánica (TF-VM)",
     "Fuerza de Emergencia (Escaleras Mecánicas y Esencial)": "TD-FE · Fuerza Emergencia",
-    "Ventilación y Extracción Mecánica": "TF-VM · Ventilación Mecánica",
+    "Iluminación Sala de Ventas - Piso 1": "Piso 1",
+    "Iluminación Sala de Ventas - Piso 2": "Piso 2",
+    "Iluminación Sala de Ventas - Piso 3": "Piso 3",
+    "Iluminación Sala de Ventas - Piso 4": "Piso 4",
 }
 
 
@@ -74,6 +81,14 @@ def formatear_mes_es(mes_str: str) -> str:
     if len(texto) >= 7 and "-" in texto:
         anio, mes = texto.split("-")[:2]
         return f"{MESES_ES.get(mes, mes)} {anio}"
+    return texto
+
+
+def formatear_mes_corto(mes_str: str) -> str:
+    texto = str(mes_str).strip()
+    if len(texto) >= 7 and "-" in texto:
+        anio, mes = texto.split("-")[:2]
+        return f"{MESES_ES.get(mes, mes)} {anio[-2:]}"
     return texto
 
 
@@ -115,6 +130,19 @@ html, body, [class*="css"] {
 
 h1, h2, h3, .zeia-title, .kpi-value, .section-title, .brand-wordmark {
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+}
+
+/* Eliminar borde plomo transparente al recargar con atajo R */
+[data-testid="stAppViewContainer"]:focus,
+[data-testid="stAppViewContainer"]:focus-visible,
+[data-testid="stMain"]:focus,
+[data-testid="stMain"]:focus-visible,
+.main:focus,
+.main:focus-visible,
+section:focus,
+section:focus-visible,
+div:focus {
+    outline: none !important;
 }
 
 .stApp {
@@ -288,6 +316,10 @@ section[data-testid="stSidebar"] > div {
     align-items: flex-end;
     gap: 9px;
 }
+@media (max-width: 768px) {
+    .hero-right { align-items: flex-start; }
+    .zeia-hero { padding: 18px 18px; }
+}
 .hero-badge {
     display: inline-flex;
     align-items: center;
@@ -321,6 +353,7 @@ section[data-testid="stSidebar"] > div {
 .hero-microstats {
     display: flex;
     gap: 16px;
+    flex-wrap: wrap;
     font-size: 0.77rem;
     color: #94A3B8;
 }
@@ -663,11 +696,10 @@ def estilizar_plotly(fig: go.Figure, alto: int = 365, margen_top: int = 44) -> g
     fig.update_layout(
         template="plotly_dark",
         height=alto,
-        dragmode=False,
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="Inter, sans-serif", color="#E2E8F0", size=12),
-        margin=dict(l=16, r=24, t=margen_top, b=34),
+        font=dict(family="Inter, sans-serif", color="#E2E8F0", size=11.5),
+        margin=dict(l=14, r=20, t=margen_top, b=36),
         hoverlabel=dict(
             bgcolor="#0B1120",
             bordercolor="#38BDF8",
@@ -680,22 +712,20 @@ def estilizar_plotly(fig: go.Figure, alto: int = 365, margen_top: int = 44) -> g
             xanchor="left",
             x=0,
             title_text="",
-            font=dict(size=11, color="#CBD5E1"),
+            font=dict(size=10.5, color="#CBD5E1"),
         ),
     )
     fig.update_xaxes(
-        fixedrange=True,
         showgrid=False,
         linecolor="rgba(148, 163, 184, 0.22)",
-        tickfont=dict(color="#94A3B8", size=11),
-        title_font=dict(color="#CBD5E1", size=11.5),
+        tickfont=dict(color="#94A3B8", size=10.5),
+        title_font=dict(color="#CBD5E1", size=11),
     )
     fig.update_yaxes(
-        fixedrange=True,
         gridcolor="rgba(148, 163, 184, 0.10)",
         zerolinecolor="rgba(148, 163, 184, 0.22)",
-        tickfont=dict(color="#94A3B8", size=11),
-        title_font=dict(color="#CBD5E1", size=11.5),
+        tickfont=dict(color="#94A3B8", size=10.5),
+        title_font=dict(color="#CBD5E1", size=11),
     )
     return fig
 
@@ -996,6 +1026,7 @@ tab_resumen, tab_horarios, tab_infra, tab_chat, tab_carga = st.tabs(
 # ------------------------------------------
 with tab_resumen:
     rec_plot = df_recibos.copy().sort_values("Mes").reset_index(drop=True)
+    rec_plot["Mes_Corto"] = rec_plot["Mes"].apply(formatear_mes_corto)
     rec_plot["Mes_ES"] = rec_plot["Mes"].apply(formatear_mes_es)
 
     c_left, c_right = st.columns([1.45, 1])
@@ -1003,7 +1034,7 @@ with tab_resumen:
     with c_left:
         with st.container(border=True):
             render_html('<div class="section-title">Consumo Físico (MWh) frente a Facturación en Dólares</div>')
-            render_html('<div class="section-desc">Evolución mensual completa de energía consumida y facturación de generación (escalas bloqueadas)</div>')
+            render_html('<div class="section-desc">Evolución mensual de energía activa consumida y monto facturado en generación</div>')
 
             max_usd = float(rec_plot["Total_USD_con_IGV"].max()) if not rec_plot.empty else 1000.0
             max_mwh = float(rec_plot["Energia_Total_MWh"].max()) if not rec_plot.empty else 100.0
@@ -1011,33 +1042,35 @@ with tab_resumen:
             fig_fin = make_subplots(specs=[[{"secondary_y": True}]])
             fig_fin.add_trace(
                 go.Bar(
-                    x=rec_plot["Mes_ES"],
+                    x=rec_plot["Mes_Corto"],
                     y=rec_plot["Energia_Total_MWh"],
                     name="Energía Consumida (MWh)",
+                    customdata=rec_plot["Mes_ES"],
                     marker=dict(color="rgba(56, 189, 248, 0.72)", line=dict(color="#38BDF8", width=1), cornerradius=6),
-                    hovertemplate="%{x}<br>Consumo: %{y:,.2f} MWh<extra></extra>",
+                    hovertemplate="%{customdata}<br>Consumo: %{y:,.2f} MWh<extra></extra>",
                 ),
                 secondary_y=False,
             )
             fig_fin.add_trace(
                 go.Scatter(
-                    x=rec_plot["Mes_ES"],
+                    x=rec_plot["Mes_Corto"],
                     y=rec_plot["Total_USD_con_IGV"],
                     name="Facturación Generación (US$ inc. IGV)",
+                    customdata=rec_plot["Mes_ES"],
                     mode="lines+markers+text",
-                    text=[f"${v:,.0f}" for v in rec_plot["Total_USD_con_IGV"]],
+                    text=[f"${v/1000:.1f}k" for v in rec_plot["Total_USD_con_IGV"]],
                     textposition="top center",
-                    textfont=dict(size=10.5, color="#F8FAFC", family="Plus Jakarta Sans, sans-serif"),
+                    textfont=dict(size=10, color="#F8FAFC", family="Plus Jakarta Sans, sans-serif"),
                     cliponaxis=False,
                     line=dict(color="#10B981", width=3),
-                    marker=dict(size=9, color="#070B14", line=dict(color="#10B981", width=2.5)),
-                    hovertemplate="%{x}<br>Facturación: US$ %{y:,.2f}<extra></extra>",
+                    marker=dict(size=8.5, color="#070B14", line=dict(color="#10B981", width=2.5)),
+                    hovertemplate="%{customdata}<br>Facturación: US$ %{y:,.2f}<extra></extra>",
                 ),
                 secondary_y=True,
             )
             estilizar_plotly(fig_fin, alto=375, margen_top=56)
-            fig_fin.update_layout(margin=dict(l=16, r=54, t=56, b=36))
-            fig_fin.update_xaxes(type="category", fixedrange=True, tickangle=0)
+            fig_fin.update_layout(margin=dict(l=14, r=48, t=56, b=36))
+            fig_fin.update_xaxes(type="category", tickangle=0)
             fig_fin.update_yaxes(
                 title_text="Energía (MWh)",
                 range=[0, max_mwh * 1.28],
@@ -1065,20 +1098,21 @@ with tab_resumen:
 
             fig_mul = go.Figure(
                 go.Bar(
-                    x=rec_m["Mes_ES"],
+                    x=rec_m["Mes_Corto"],
                     y=rec_m["Multa_IGV"],
+                    customdata=rec_m["Mes_ES"],
                     marker=dict(color=colores_bar, cornerradius=6),
                     text=[f"S/ {v:,.0f}" for v in rec_m["Multa_IGV"]],
                     textposition="outside",
-                    textfont=dict(size=10.5, color="#F8FAFC"),
+                    textfont=dict(size=10, color="#F8FAFC"),
                     cliponaxis=False,
-                    hovertemplate="%{x}<br>Penalidad (inc. IGV): S/ %{y:,.2f}<extra></extra>",
+                    hovertemplate="%{customdata}<br>Penalidad (inc. IGV): S/ %{y:,.2f}<extra></extra>",
                 )
             )
             estilizar_plotly(fig_mul, alto=375, margen_top=36)
-            fig_mul.update_layout(showlegend=False, margin=dict(l=16, r=20, t=36, b=36))
-            fig_mul.update_xaxes(type="category", title_text="", fixedrange=True)
-            fig_mul.update_yaxes(title_text="Multa mensual (S/ inc. IGV)", range=[0, max(max_mul * 1.26, 100)], fixedrange=True)
+            fig_mul.update_layout(showlegend=False, margin=dict(l=14, r=18, t=36, b=36))
+            fig_mul.update_xaxes(type="category", title_text="", tickangle=0)
+            fig_mul.update_yaxes(title_text="Multa mensual (S/ inc. IGV)", range=[0, max(max_mul * 1.26, 100)])
             st.plotly_chart(fig_mul, use_container_width=True, config=PLOTLY_CONFIG)
 
     render_html('<div class="section-title" style="margin-top:0.5rem;">Decisiones Prioritarias para Gerencia General</div>')
@@ -1181,7 +1215,7 @@ with tab_horarios:
             .mean()
         )
         max_apilado = float(hr_df.groupby("Hora_num")["kW_promedio"].sum().max()) if not hr_df.empty else 100.0
-        techo_hr = max(max_apilado * 1.24, 100.0)
+        techo_hr = max(max_apilado * 1.26, 100.0)
 
         fig_hr = px.area(
             hr_df,
@@ -1192,7 +1226,7 @@ with tab_horarios:
             color_discrete_sequence=["#38BDF8", "#10B981", "#818CF8", "#F59E0B"],
             labels={
                 "Hora_num": "Hora del día (00:00 – 23:00)",
-                "kW_promedio": "Potencia promedio acumulada (kW)",
+                "kW_promedio": "Potencia acumulada (kW)",
                 "nombre_gerencial": "",
             },
         )
@@ -1226,40 +1260,40 @@ with tab_horarios:
             y=techo_hr * 0.92,
             xref="x",
             yref="y",
-            text="Tienda cerrada (carga base)",
+            text="Cerrado (00h–08h)",
             showarrow=False,
-            font=dict(size=11, color="#67E8F9", family="Plus Jakarta Sans, sans-serif"),
+            font=dict(size=9.5, color="#67E8F9", family="Plus Jakarta Sans, sans-serif"),
             bgcolor="rgba(15, 23, 42, 0.90)",
             bordercolor="rgba(56, 189, 248, 0.45)",
             borderwidth=1,
-            borderpad=5,
+            borderpad=4,
         )
         fig_hr.add_annotation(
-            x=20.2,
+            x=19.8,
             y=techo_hr * 0.92,
             xref="x",
             yref="y",
-            text="Hora Punta (18:00–23:00)",
+            text="Hora Punta (18h–23h)",
             showarrow=False,
-            font=dict(size=11, color="#FDA4AF", family="Plus Jakarta Sans, sans-serif"),
+            font=dict(size=9.5, color="#FDA4AF", family="Plus Jakarta Sans, sans-serif"),
             bgcolor="rgba(15, 23, 42, 0.90)",
             bordercolor="rgba(251, 113, 133, 0.45)",
             borderwidth=1,
-            borderpad=5,
+            borderpad=4,
         )
-        estilizar_plotly(fig_hr, alto=435, margen_top=66)
+        estilizar_plotly(fig_hr, alto=435, margen_top=68)
         fig_hr.update_layout(
             legend=dict(
                 orientation="h",
                 yanchor="bottom",
-                y=1.10,
+                y=1.08,
                 xanchor="left",
                 x=0,
                 title_text="",
             )
         )
-        fig_hr.update_xaxes(dtick=1, range=[0, 23], fixedrange=True)
-        fig_hr.update_yaxes(range=[0, techo_hr], fixedrange=True)
+        fig_hr.update_xaxes(dtick=2, range=[0, 23])
+        fig_hr.update_yaxes(range=[0, techo_hr])
         st.plotly_chart(fig_hr, use_container_width=True, config=PLOTLY_CONFIG)
 
     col_h1, col_h2 = st.columns(2)
@@ -1275,23 +1309,23 @@ with tab_horarios:
                 .sum()
             )
             mapa_franja = {
-                "Fuera de Punta Operativo (08:00-17:59)": "Operativo (08:00–17:59)",
-                "Hora Punta (18:00-22:59)": "Hora Punta (18:00–22:59)",
-                "Tienda Cerrada / Consumo Fantasma (23:00-07:59)": "Tienda Cerrada (23:00–07:59)",
+                "Fuera de Punta Operativo (08:00-17:59)": "Operativo (08h–18h)",
+                "Hora Punta (18:00-22:59)": "Hora Punta (18h–23h)",
+                "Tienda Cerrada / Consumo Fantasma (23:00-07:59)": "Cerrado (23h–08h)",
             }
             franja_df["Franja_ES"] = franja_df["Franja"].map(mapa_franja).fillna(franja_df["Franja"])
             total_fr = float(franja_df["kWh_limpio"].sum()) or 1.0
             franja_df["Pct"] = (franja_df["kWh_limpio"] / total_fr * 100).round(1)
             franja_df["Etiqueta"] = franja_df.apply(
-                lambda r: f"{r['kWh_limpio']:,.0f} kWh ({r['Pct']:.1f}%)", axis=1
+                lambda r: f"{r['kWh_limpio']/1000:,.1f}k ({r['Pct']:.1f}%)", axis=1
             )
             franja_df = franja_df.sort_values("kWh_limpio", ascending=True)
             max_fr = float(franja_df["kWh_limpio"].max()) if not franja_df.empty else 100.0
 
             colores_fr = {
-                "Operativo (08:00–17:59)": "#38BDF8",
-                "Hora Punta (18:00–22:59)": "#FB7185",
-                "Tienda Cerrada (23:00–07:59)": "#10B981",
+                "Operativo (08h–18h)": "#38BDF8",
+                "Hora Punta (18h–23h)": "#FB7185",
+                "Cerrado (23h–08h)": "#10B981",
             }
             fig_fr = go.Figure(
                 go.Bar(
@@ -1304,22 +1338,22 @@ with tab_horarios:
                     ),
                     text=franja_df["Etiqueta"],
                     textposition="outside",
-                    textfont=dict(size=11, color="#F8FAFC"),
+                    textfont=dict(size=10.5, color="#F8FAFC"),
                     cliponaxis=False,
                     hovertemplate="%{y}<br>Consumo: %{x:,.1f} kWh<extra></extra>",
                 )
             )
             estilizar_plotly(fig_fr, alto=345, margen_top=22)
-            fig_fr.update_layout(showlegend=False, margin=dict(l=16, r=125, t=22, b=36))
-            fig_fr.update_xaxes(title_text="Energía acumulada (kWh)", range=[0, max_fr * 1.44], fixedrange=True)
-            fig_fr.update_yaxes(title_text="", automargin=True, fixedrange=True)
+            fig_fr.update_layout(showlegend=False, margin=dict(l=12, r=92, t=22, b=36))
+            fig_fr.update_xaxes(title_text="Energía acumulada (kWh)", range=[0, max_fr * 1.48])
+            fig_fr.update_yaxes(title_text="", automargin=True)
             st.plotly_chart(fig_fr, use_container_width=True, config=PLOTLY_CONFIG)
 
     with col_h2:
         with st.container(border=True):
             if sub_alum_activos:
                 render_html('<div class="section-title">Consumo Nocturno de Iluminación por Piso (23:00 – 07:59)</div>')
-                render_html('<div class="section-desc">Evolución completa mensual de energía con tienda cerrada por nivel comercial</div>')
+                render_html('<div class="section-desc">Evolución mensual de energía con tienda cerrada por nivel comercial</div>')
 
                 alum_noche = (
                     df_resumen[
@@ -1330,24 +1364,25 @@ with tab_horarios:
                     .sum()
                     .sort_values("Mes")
                 )
-                alum_noche["Mes_ES"] = alum_noche["Mes"].apply(formatear_mes_es)
+                alum_noche["Mes_Corto"] = alum_noche["Mes"].apply(formatear_mes_corto)
+                alum_noche["Piso"] = alum_noche["nombre_gerencial"].map(NOMBRES_CORTOS_EQUIPOS).fillna(alum_noche["nombre_gerencial"])
 
                 fig_an = px.bar(
                     alum_noche,
-                    x="Mes_ES",
+                    x="Mes_Corto",
                     y="kWh_limpio",
-                    color="nombre_gerencial",
+                    color="Piso",
                     barmode="group",
+                    custom_data=["nombre_gerencial"],
                     color_discrete_sequence=ZEIA_DARK_PALETTE,
-                    labels={"kWh_limpio": "Energía nocturna (kWh)", "Mes_ES": "", "nombre_gerencial": ""},
+                    labels={"kWh_limpio": "Energía nocturna (kWh)", "Mes_Corto": "", "Piso": ""},
                 )
                 fig_an.update_traces(
                     marker_cornerradius=4,
-                    hovertemplate="%{fullData.name}<br>%{x}: %{y:,.1f} kWh<extra></extra>",
+                    hovertemplate="%{customdata[0]}<br>%{x}: %{y:,.1f} kWh<extra></extra>",
                 )
-                estilizar_plotly(fig_an, alto=345, margen_top=68)
-                fig_an.update_xaxes(type="category", fixedrange=True)
-                fig_an.update_yaxes(fixedrange=True)
+                estilizar_plotly(fig_an, alto=345, margen_top=58)
+                fig_an.update_xaxes(type="category", tickangle=0)
                 st.plotly_chart(fig_an, use_container_width=True, config=PLOTLY_CONFIG)
             else:
                 render_html('<div class="section-title">Consumo en Horario Cerrado por Medidor</div>')
@@ -1370,22 +1405,22 @@ with tab_horarios:
                         marker=dict(color="#38BDF8", cornerradius=6),
                         text=[f"{v:,.0f} kWh" for v in noc_gen["kWh_limpio"]],
                         textposition="outside",
-                        textfont=dict(size=11, color="#F8FAFC"),
+                        textfont=dict(size=10.5, color="#F8FAFC"),
                         cliponaxis=False,
                         hovertemplate="%{y}<br>Consumo nocturno: %{x:,.1f} kWh<extra></extra>",
                     )
                 )
                 estilizar_plotly(fig_ng, alto=345, margen_top=22)
-                fig_ng.update_layout(showlegend=False, margin=dict(l=16, r=85, t=22, b=36))
-                fig_ng.update_xaxes(title_text="Energía nocturna (kWh)", range=[0, max_ng * 1.30], fixedrange=True)
-                fig_ng.update_yaxes(automargin=True, fixedrange=True)
+                fig_ng.update_layout(showlegend=False, margin=dict(l=12, r=82, t=22, b=36))
+                fig_ng.update_xaxes(title_text="Energía nocturna (kWh)", range=[0, max_ng * 1.32])
+                fig_ng.update_yaxes(automargin=True)
                 st.plotly_chart(fig_ng, use_container_width=True, config=PLOTLY_CONFIG)
 
 # ------------------------------------------
 # TAB 3: INFRAESTRUCTURA Y EQUIPOS
 # ------------------------------------------
 with tab_infra:
-    col_i1, col_i2 = st.columns([1.0, 1.15])
+    col_i1, col_i2 = st.columns([1.0, 1.12])
 
     with col_i1:
         with st.container(border=True):
@@ -1408,25 +1443,27 @@ with tab_infra:
                     .tail(10)
                 )
 
+            df_eq_bar["Etiqueta_Y"] = df_eq_bar["nombre_gerencial"].map(NOMBRES_CORTOS_EQUIPOS).fillna(df_eq_bar["nombre_gerencial"])
             max_eq = float(df_eq_bar["kWh_limpio"].max()) if not df_eq_bar.empty else 100.0
 
             fig_eq = go.Figure(
                 go.Bar(
                     x=df_eq_bar["kWh_limpio"],
-                    y=df_eq_bar["nombre_gerencial"],
+                    y=df_eq_bar["Etiqueta_Y"],
+                    customdata=df_eq_bar["nombre_gerencial"],
                     orientation="h",
                     marker=dict(color="#38BDF8", cornerradius=6),
                     text=[f"{v:,.0f}" for v in df_eq_bar["kWh_limpio"]],
                     textposition="outside",
-                    textfont=dict(size=11, color="#F8FAFC"),
+                    textfont=dict(size=10.5, color="#F8FAFC"),
                     cliponaxis=False,
-                    hovertemplate="%{y}<br>Consumo: %{x:,.1f} kWh<extra></extra>",
+                    hovertemplate="%{customdata}<br>Consumo: %{x:,.1f} kWh<extra></extra>",
                 )
             )
             estilizar_plotly(fig_eq, alto=435, margen_top=22)
-            fig_eq.update_layout(showlegend=False, margin=dict(l=16, r=68, t=22, b=46))
-            fig_eq.update_xaxes(title_text="Consumo acumulado (kWh)", range=[0, max_eq * 1.28], fixedrange=True)
-            fig_eq.update_yaxes(title_text="", automargin=True, fixedrange=True)
+            fig_eq.update_layout(showlegend=False, margin=dict(l=12, r=62, t=22, b=46))
+            fig_eq.update_xaxes(title_text="Consumo acumulado (kWh)", range=[0, max_eq * 1.32])
+            fig_eq.update_yaxes(title_text="", automargin=True)
             st.plotly_chart(fig_eq, use_container_width=True, config=PLOTLY_CONFIG)
 
     with col_i2:
@@ -1448,7 +1485,7 @@ with tab_infra:
             denom_s = np.sqrt(salud["kWh"] ** 2 + salud["kVArh"] ** 2).replace(0, np.nan)
             salud["Eficiencia_%"] = (salud["kWh"] / denom_s * 100).fillna(100.0).round(1)
             salud["Estado"] = np.where(salud["Eficiencia_%"] >= 95.8, "Óptimo (Sin multa)", "Crítico (Genera multa)")
-            salud["Etiqueta_Y"] = salud["nombre_gerencial"].map(NOMBRES_CORTOS_EFICIENCIA).fillna(salud["nombre_gerencial"])
+            salud["Etiqueta_Y"] = salud["nombre_gerencial"].map(NOMBRES_CORTOS_EQUIPOS).fillna(salud["nombre_gerencial"])
             salud = salud.sort_values("Eficiencia_%", ascending=True)
 
             fig_fp = px.bar(
@@ -1463,7 +1500,7 @@ with tab_infra:
                     "Óptimo (Sin multa)": "#10B981",
                     "Crítico (Genera multa)": "#FB7185",
                 },
-                labels={"Eficiencia_%": "Eficiencia de uso eléctrico (%)", "Etiqueta_Y": "", "Estado": ""},
+                labels={"Eficiencia_%": "Eficiencia eléctrica (%)", "Etiqueta_Y": "", "Estado": ""},
             )
             fig_fp.update_traces(
                 marker_cornerradius=6,
@@ -1487,7 +1524,7 @@ with tab_infra:
                 showarrow=False,
                 xanchor="right",
                 yanchor="bottom",
-                font=dict(size=10.5, color="#CBD5E1"),
+                font=dict(size=10, color="#CBD5E1"),
                 bgcolor="rgba(15, 23, 42, 0.92)",
                 bordercolor="rgba(148, 163, 184, 0.35)",
                 borderwidth=1,
@@ -1495,7 +1532,7 @@ with tab_infra:
             )
             estilizar_plotly(fig_fp, alto=435, margen_top=88)
             fig_fp.update_layout(
-                margin=dict(l=14, r=52, t=88, b=46),
+                margin=dict(l=12, r=50, t=88, b=46),
                 legend=dict(
                     orientation="h",
                     yanchor="bottom",
@@ -1505,8 +1542,8 @@ with tab_infra:
                     title_text="",
                 ),
             )
-            fig_fp.update_xaxes(range=[0, 122], title_text="Eficiencia eléctrica (%)", fixedrange=True)
-            fig_fp.update_yaxes(automargin=True, fixedrange=True)
+            fig_fp.update_xaxes(range=[0, 124], title_text="Eficiencia eléctrica (%)")
+            fig_fp.update_yaxes(automargin=True)
             st.plotly_chart(fig_fp, use_container_width=True, config=PLOTLY_CONFIG)
 
     if sub_alum_activos:
@@ -1520,24 +1557,26 @@ with tab_infra:
                 .sum()
                 .sort_values("kWh_limpio", ascending=False)
             )
+            alum_tot["Piso_Corto"] = alum_tot["nombre_gerencial"].map(NOMBRES_CORTOS_EQUIPOS).fillna(alum_tot["nombre_gerencial"])
             max_al = float(alum_tot["kWh_limpio"].max()) if not alum_tot.empty else 100.0
 
             fig_al = go.Figure(
                 go.Bar(
-                    x=alum_tot["nombre_gerencial"],
+                    x=alum_tot["Piso_Corto"],
                     y=alum_tot["kWh_limpio"],
+                    customdata=alum_tot["nombre_gerencial"],
                     marker=dict(color="#10B981", cornerradius=6),
-                    text=[f"{v:,.0f} kWh" for v in alum_tot["kWh_limpio"]],
+                    text=[f"{v/1000:,.1f}k kWh" for v in alum_tot["kWh_limpio"]],
                     textposition="outside",
-                    textfont=dict(size=11, color="#F8FAFC"),
+                    textfont=dict(size=10.5, color="#F8FAFC"),
                     cliponaxis=False,
-                    hovertemplate="%{x}<br>Consumo total: %{y:,.1f} kWh<extra></extra>",
+                    hovertemplate="%{customdata}<br>Consumo total: %{y:,.1f} kWh<extra></extra>",
                 )
             )
             estilizar_plotly(fig_al, alto=320, margen_top=30)
-            fig_al.update_layout(showlegend=False, margin=dict(l=16, r=20, t=30, b=36))
-            fig_al.update_xaxes(tickangle=0, title_text="", fixedrange=True)
-            fig_al.update_yaxes(title_text="Energía total (kWh)", range=[0, max_al * 1.24], fixedrange=True)
+            fig_al.update_layout(showlegend=False, margin=dict(l=14, r=18, t=30, b=36))
+            fig_al.update_xaxes(tickangle=0, title_text="Nivel de Sala de Ventas")
+            fig_al.update_yaxes(title_text="Energía total (kWh)", range=[0, max_al * 1.24])
             st.plotly_chart(fig_al, use_container_width=True, config=PLOTLY_CONFIG)
 
     with st.container(border=True):
@@ -1604,7 +1643,7 @@ with tab_infra:
                         ("IE-07", "TD-ST4 / TD-ST1,2 / TD-UPS1,2", "42.10 kW / 33.68 kW MD", "Sistema estabilizado de cómputo, racks y UPS (18 a 50 kVA)"),
                         ("IE-07", "TD-SG1 / TD-SG2", "4.95 kW / 16.65 kW", "Sistema de seguridad, CCTV y antenas antihurto"),
                     ],
-                    columns=["Lámina", "Tablero / Equipo", "Capacidad / Demanda", "Función y Estado en Auditoría"],
+                    columns=["Plano (AutoCAD)", "Tablero / Equipo", "Capacidad / Demanda", "Función y Estado en Auditoría"],
                 )
                 st.dataframe(df_unifilar_tabla, use_container_width=True, hide_index=True)
 
