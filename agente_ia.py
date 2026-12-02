@@ -12,11 +12,12 @@ from etl_dinamico import (
     TOTALIZADORES_SALAVERRY,
 )
 
-# Modelo principal gemini-3.1-flash-lite con cadena de respaldo valida para evitar errores 503
+# Cadena de modelos priorizando serie 3.x activa y respaldos estables
 MODELOS_ORDENADOS = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     "gemini-2.5-flash-lite",
-    "gemini-2.5-flash",
     "gemini-flash-latest",
 ]
 
@@ -224,7 +225,8 @@ def construir_contexto_compacto(
         "claro y financiero, SIN jerga electrica tecnica sin traducir (traduce kVArh, factor de potencia "
         "o demanda coincidente a multas por equipos descalibrados, picos en horario caro de 6 p. m. a 11 p. m. "
         "y montos exactos en Soles y Dolares). Si el usuario hace una pregunta tecnica especifica sobre planos "
-        "IE-01..IE-07, salvedades ETL o clausulas contractuales, responde con total precision usando los datos del JSON.\n"
+        "IE-01..IE-07, salvedades ETL, meses puntuales o clausulas contractuales, responde todas las partes de "
+        "su pregunta con precision usando el JSON.\n"
         "REGLAS ESTRICTAS ANTI-ALUCINACION:\n"
         "1. Usa UNICAMENTE las cifras exactas del JSON adjunto. Nunca inventes numeros ni promedies picos "
         "(el pico max HP es pico_max_hp_kw=610.39 kW, el coincidente es 601.00 kW y el max HFP es 676.52 kW).\n"
@@ -236,7 +238,7 @@ def construir_contexto_compacto(
         "3. Al mencionar la multa reactiva, cita siempre el monto con IGV (S/ 7,717.62 en 6 meses) o especifica "
         "claramente cuando cites el valor sin IGV (S/ 6,540.36).\n"
         "4. No sumes Totalizadores con Submedidores. No uses emojis.\n"
-        "5. Responde en maximo 165 palabras con exactamente estos 3 bloques cortos en negrita:\n"
+        "5. Responde en maximo 175 palabras con exactamente estos 3 bloques cortos en negrita:\n"
         "**Diagnostico financiero:** ...\n"
         "**Area o equipo responsable:** ...\n"
         "**Accion concreta y ahorro estimado:** ...\n"
@@ -260,6 +262,35 @@ def _respuesta_contingencia_local(system_prompt: str, historial: list[dict[str, 
     choque = data.get("choque_tarifario_jul_set")
     pregunta = historial[-1]["content"].lower() if historial else ""
 
+    if any(k in pregunta for k in ["desfase", "9.7", "negativ", "etl", "1000", "anomalías de sensores", "anomalias de sensores"]):
+        extra_cap = (
+            " Además, los 0.00 kVArh de reactiva capacitiva en los 6 meses confirman subcompensación crónica en el banco "
+            "de 220.8 kVAR de Climatización (TG-TR2), y no sobrecompensación."
+            if "capacitiv" in pregunta
+            else ""
+        )
+        return (
+            "**Diagnóstico financiero:** El motor ETL estandarizó escalas x1,000 (sensores en MW/MVAr y VAr del archivo de 755 MB), "
+            "depuró -444.05 kWh de ruido negativo en standby de Chillers/TG-TR2 (explicando 67,162.4 kWh limpios vs. 67,138.8 kWh brutos) "
+            f"y detectó Red de emergencia en 0.00 kW los 6 meses.{extra_cap}\n\n"
+            "**Área o equipo responsable:** Subtableros de iluminación TD-A1..A4 (404.44 MWh), que superan en +9.7% a su cabecera "
+            "TG-TR1 (368.82 MWh) por posible descalibración de sensores, motivo por el cual se muestran en gráfica aislada.\n\n"
+            "**Acción concreta y ahorro estimado:** Calibrar el banco de 220.8 kVAR en TG-TR2 (ahorro ~S/ 15,435/año) y verificar "
+            "la calibración de transformadores de corriente en los medidores de alumbrado."
+        )
+
+    if any(k in pregunta for k in ["22.8", "77.2", "td-fe", "unifilar", "ie-0", "subtablero", "contrato", "ausent"]):
+        return (
+            "**Diagnóstico financiero:** Los 3 totalizadores explican el 77.2% (1,058.37 MWh) de la factura; el 22.8% restante "
+            "(311.91 MWh) corresponde a cargas sin sensor dedicado. En los recibos de Kallpa faltan especificar Potencia Contratada "
+            "HP/HFP, Potencia Facturable, Inicio de Suministro y Tipo de Cambio.\n\n"
+            "**Área o equipo responsable:** Plano eléctrico IE-01 a IE-07: Fuerza de Emergencia TD-FE (83.00 kW CI / 80.75 kW MD: "
+            "escaleras mecánicas y fuerza esencial, distinto de las cajas TD-CR1/2 de 3.42 kW), Ascensores TF-ASC1/2 (23 kW c/u), "
+            "Fuerza TD-F (50.5 kW), Tomacorrientes, Estabilizado/UPS (TD-ST4 42.1 kW) y Seguridad TD-SG1/2.\n\n"
+            "**Acción concreta y ahorro estimado:** Exigir a Kallpa las cláusulas contractuales ausentes y priorizar nuevos "
+            "sensores Zeia en transporte vertical y tomacorrientes para cerrar el 100% de visibilidad."
+        )
+
     if ("julio" in pregunta or "tarifa" in pregunta or "subi" in pregunta or "kallpa" in pregunta or "fose" in pregunta or "fise" in pregunta) and choque:
         return (
             f"**Diagnóstico financiero:** Entre julio y septiembre el consumo bajó {abs(choque['variacion_consumo_pct'])}%, "
@@ -272,7 +303,7 @@ def _respuesta_contingencia_local(system_prompt: str, historial: list[dict[str, 
             "tarifas de US$ 39–42/MWh, evitando sobrecostos superiores a US$ 20,000 mensuales sin inversión en equipos."
         )
 
-    if "multa" in pregunta or "reactiva" in pregunta or "penalidad" in pregunta or "condensador" in pregunta or "capacitiv" in pregunta or "tf-vm" in pregunta:
+    if any(k in pregunta for k in ["multa", "reactiva", "penalidad", "condensador", "capacitiv", "tf-vm"]):
         multa = fin.get("multa_reactiva_soles_con_igv", 0.0)
         multa_s = fin.get("multa_reactiva_soles_sin_igv", 0.0)
         return (
@@ -285,7 +316,7 @@ def _respuesta_contingencia_local(system_prompt: str, historial: list[dict[str, 
             "para llevar la multa a S/ 0.00, ahorrando alrededor de S/ 15,435 al año sin comprar equipos nuevos."
         )
 
-    if "madrugada" in pregunta or "cerrada" in pregunta or "nocturn" in pregunta or "fuga" in pregunta or "fantasma" in pregunta:
+    if any(k in pregunta for k in ["madrugada", "cerrada", "nocturn", "fuga", "fantasma"]):
         fantasma = fin.get("consumo_tienda_cerrada_limpio_kwh", 0.0)
         alum = data.get("alumbrado_nocturno_kwh", [])
         top_piso = alum[0]["nombre_gerencial"] if alum else "Iluminación Sala de Ventas - Piso 2"
@@ -300,7 +331,7 @@ def _respuesta_contingencia_local(system_prompt: str, historial: list[dict[str, 
             "para sostener ahorros de hasta 45% sobre la carga nocturna comercial."
         )
 
-    if "punta" in pregunta or "pico" in pregunta or "18:00" in pregunta or "601" in pregunta or "676" in pregunta or "factor de carga" in pregunta:
+    if any(k in pregunta for k in ["punta", "pico", "18:00", "601", "676", "factor de carga"]):
         return (
             f"**Diagnóstico financiero:** El horario caro (6:00 p. m. a 11:00 p. m.) concentra el 60.59% del gasto en Soles sin IGV "
             f"(S/ 179,538.62). El pico máximo HP fue {fin.get('pico_max_hp_kw', 0):,.2f} kW y el coincidente {fin.get('potencia_coincidente_max_kw', 0):,.2f} kW "
@@ -309,18 +340,6 @@ def _respuesta_contingencia_local(system_prompt: str, historial: list[dict[str, 
             "**Área o equipo responsable:** Aire Acondicionado Central (TG-TR2), con picos de hasta 372.71 kW en tarde-noche.\n\n"
             "**Acción concreta y ahorro estimado:** Escalonar el encendido de chillers y manejadoras entre 6:00 p. m. y 11:00 p. m. "
             "para recortar 40 a 60 kW del pico mensual, ahorrando más de S/ 2,600 al mes en peajes de potencia."
-        )
-
-    if any(k in pregunta for k in ["22.8", "77.2", "td-fe", "unifilar", "ie-0", "subtablero", "desfase", "9.7", "negativ", "etl", "1000", "contrato", "ausent"]):
-        return (
-            "**Diagnóstico financiero:** Los 3 totalizadores explican el 77.2% (1,058.37 MWh) de la factura; el 22.8% restante "
-            "(311.91 MWh) corresponde a cargas sin sensor individual. El ETL normalizó escalas x1,000 (MW/kW), depuró -444.05 kWh "
-            "de ruido standby y aisló el desfase de +9.7% entre alumbrado TD-A1..A4 (404.44 MWh) y TG-TR1 (368.82 MWh).\n\n"
-            "**Área o equipo responsable:** Plano IE-01 a IE-07: TR-1 (630 kVA) + TR-2 (1,250 kVA) + Grupo 300 kW; subtableros "
-            "sin sensor como Fuerza Emergencia TD-FE (83 kW, escaleras mecánicas — no cajas), Ascensores TF-ASC1/2 (23 kW c/u), "
-            "Fuerza TD-F (50.5 kW), Tomacorrientes, Cajas TD-CR1/2 (3.42 kW c/u), Estabilizado/UPS y Seguridad TD-SG1/2.\n\n"
-            "**Acción concreta y ahorro estimado:** Exigir a Kallpa las cláusulas ausentes en factura (potencia contratada y tipo de cambio) "
-            "y priorizar nuevos sensores Zeia en transporte vertical y tomacorrientes para cerrar el 100% de visibilidad."
         )
 
     return (
@@ -342,7 +361,7 @@ def responder_en_streaming(
     historial: list[dict[str, str]],
 ) -> Generator[str, None, None]:
     """
-    Ejecuta streaming con gemini-3.1-flash-lite y cadena de respaldo valida; ante saturacion (503)
+    Ejecuta streaming con modelos Gemini 3.x / 2.5 activos; ante saturacion (503) o fallo externo
     entrega respuesta verificada desde el motor local sin mostrar errores al usuario.
     """
     client = obtener_cliente_gemini(api_key)
@@ -357,7 +376,7 @@ def responder_en_streaming(
     config = types.GenerateContentConfig(
         system_instruction=system_prompt,
         temperature=0.15,
-        max_output_tokens=360,
+        max_output_tokens=380,
     )
 
     for modelo in MODELOS_ORDENADOS:
